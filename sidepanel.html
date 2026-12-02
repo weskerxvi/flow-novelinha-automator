@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flow Novelinha Automator v3.16</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <!-- Overlay exibido apenas se nenhuma aba compatível for detectada -->
+  <div id="notFlowOverlay" class="overlay hidden">
+    <div class="overlay-card">
+      <div class="overlay-icon">!</div>
+      <h2>Aba do Google Flow não detectada</h2>
+      <p id="overlayUrlInfo">Abra seu projeto do Google Flow ou clique em "Conectar nesta aba" se já estiver com o Flow aberto.</p>
+      <div class="overlay-actions">
+        <button id="lockCurrentTabBtn" class="btn-primary">Conectar nesta aba atual</button>
+        <button id="goToFlowBtn" class="btn-ghost">Abrir labs.google/fx/tools/flow</button>
+        <button id="dismissOverlayBtn" class="btn-ghost">Fechar aviso</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="app-header">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="Logo" class="brand-logo" />
+      <div>
+        <div class="brand-row">
+          <h1>Flow Novelinha</h1>
+          <span class="version-badge">v3.16</span>
+        </div>
+        <div class="brand-sub">Automação de Vídeos & Imagens 9:16 no Google Flow</div>
+        <div class="brand-sub">Criado por weskerxvi</div>
+      </div>
+    </div>
+    <button id="connectionPill" class="conn-pill offline" title="Clique para reconectar ou fixar na aba ativa">
+      <span class="dot"></span>
+      <span id="connectionText">Verificando...</span>
+    </button>
+  </header>
+
+  <!-- Barra fixa global de Parar Automação (sempre visível em todas as abas e scroll) -->
+  <div id="globalStopBanner" class="global-stop-banner hidden">
+    <div class="stop-banner-info">
+      <span class="pulse-dot"></span>
+      <span id="globalStopText">Automação em andamento...</span>
+    </div>
+    <button id="globalStopBtn" class="btn-stop-now">⏹ Parar</button>
+  </div>
+
+  <!-- Navegação em 3 Abas -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="control">Controle</button>
+    <button class="tab-btn" data-tab="settings">Configurações</button>
+    <button class="tab-btn" data-tab="logs">Logs de Depuração</button>
+  </nav>
+
+  <!-- ==================== ABA 1: CONTROLE ==================== -->
+  <main id="tab-control" class="tab-content active">
+    <section class="mode-grid" id="modeGrid">
+      <button class="mode-card" data-mode="text-to-video">
+        <span class="mode-ico">🎬</span>
+        <span>Texto para Vídeo</span>
+      </button>
+      <button class="mode-card" data-mode="frames-to-video">
+        <span class="mode-ico">🖼️</span>
+        <span>Quadro para Vídeo</span>
+      </button>
+      <button class="mode-card active" data-mode="ingredients">
+        <span class="mode-ico">🧩</span>
+        <span>Ingredientes para Vídeo</span>
+      </button>
+      <button class="mode-card" data-mode="create-image">
+        <span class="mode-ico">✨</span>
+        <span>Texto para Imagem</span>
+      </button>
+    </section>
+
+    <section class="two-col">
+      <div class="panel-box">
+        <label class="box-title">⏱️ Atraso Aleatório (seg)</label>
+        <div class="range-row">
+          <input type="number" id="delayMin" min="1" max="120" value="4" />
+          <span>↔</span>
+          <input type="number" id="delayMax" min="2" max="180" value="10" />
+        </div>
+      </div>
+      <div class="panel-box">
+        <label class="box-title">🎞️ Saídas por Prompt</label>
+        <select id="outputCount">
+          <option value="1" selected>1 (Recomendado)</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="panel-box">
+      <div class="row-between">
+        <label class="box-title" for="downloadFolder">📁 Pasta da História (Downloads/)</label>
+        <label class="switch-inline">
+          <input type="checkbox" id="autoRename" checked />
+          <span>Auto-renomear</span>
+        </label>
+      </div>
+      <input type="text" id="downloadFolder" value="Novelinha_Flow" placeholder="Ex: Novelinha_Fazenda" />
+
+      <!-- Barra de Progresso Salvo e Verificação de Cenas Já Geradas -->
+      <div class="progress-tools">
+        <div class="row-between">
+          <span id="savedProgressSummary" class="progress-summary-text">💾 Verificando cenas salvas...</span>
+        </div>
+        <div class="progress-btn-row">
+          <button id="verifyScenesBtn" type="button" class="btn-outline-xs" title="Verifica arquivos já baixados em Downloads e marca cenas prontas">🔎 Verificar Cenas</button>
+          <label class="btn-outline-xs folder-pick-label" title="Selecione a pasta do seu PC onde estão os vídeos já gerados (ex: Downloads/Novelinha_Flow)">
+            📂 Ler Pasta PC
+            <input type="file" id="scanLocalFolderInput" webkitdirectory multiple hidden />
+          </label>
+          <button id="exportProgressBtn" type="button" class="btn-outline-xs" title="Exporta backup .json do progresso desta história">💾 Backup</button>
+          <label class="btn-outline-xs folder-pick-label" title="Restaura um backup .json de progresso">
+            📥 Restaurar
+            <input type="file" id="importProgressInput" accept=".json" hidden />
+          </label>
+          <button id="resetProgressBtn" type="button" class="btn-outline-xs btn-outline-danger" title="Zera o progresso salvo desta pasta">↺ Zerar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel-box">
+      <div class="row-between mb-6">
+        <div class="input-mode-tabs">
+          <button id="inputModeScript" class="mini-tab active">Roteiro Novelinha</button>
+          <button id="inputModeRaw" class="mini-tab">Prompts Livres</button>
+        </div>
+        <label class="import-btn">
+          📄 Importar .txt
+          <input type="file" id="importTxtInput" accept=".txt,.md" hidden />
+        </label>
+      </div>
+      <textarea
+        id="scriptInput"
+        placeholder="Cole o roteiro da sua história (Texto com Character Sheets + Cenas, ou JSON) ou mude para 'Prompts Livres'."
+      ></textarea>
+      <div class="helper-row">
+        <span id="inputHint" class="hint-text">Extrai automaticamente personagens, falas PT-BR e prompts em inglês.</span>
+        <button id="parseToQueueBtn" class="btn-secondary-sm">+ Adicionar à Fila</button>
+      </div>
+    </section>
+
+    <section class="panel-box">
+      <div class="row-between mb-6" style="flex-wrap:wrap;gap:6px;">
+        <span class="box-title" style="margin-bottom:0;">👤 Personagens (Character Sheets 9:16)</span>
+        <div class="inline-actions">
+          <button id="extractCharsBtn" class="btn-outline-xs" title="Substitui a lista pelos personagens do roteiro colado acima">🔄 Do Roteiro</button>
+          <button id="addCustomCharBtn" class="btn-outline-xs" title="Adicionar novo personagem manualmente">+ Novo</button>
+          <button id="clearAllCharsBtn" class="btn-outline-xs btn-outline-danger" title="Limpar todos os personagens para começar uma nova história">🗑️ Limpar</button>
+          <button id="scanCharsBtn" class="btn-outline-xs" title="Lê mídias já existentes no projeto do Flow">🔍 Flow</button>
+        </div>
+      </div>
+
+      <!-- Formulário rápido inline para adicionar ou editar personagem (sem window.prompt) -->
+      <div id="charFormBox" class="char-form-box hidden">
+        <input type="text" id="charNameInput" placeholder="Nome do personagem (ex: João Pedro)" />
+        <input type="text" id="charVariantInput" placeholder="Figurino/Variante opcional (ex: Roça, Executivo)" />
+        <div class="char-form-actions">
+          <button id="saveCharFormBtn" type="button" class="btn-secondary-sm">Salvar</button>
+          <button id="cancelCharFormBtn" type="button" class="btn-outline-xs">Cancelar</button>
+        </div>
+      </div>
+
+      <div id="scannedCharsInfo" class="scanned-info hidden"></div>
+      <div id="charSlotsGrid" class="char-grid"></div>
+    </section>
+
+    <section id="progressBox" class="progress-box hidden">
+      <div class="row-between">
+        <span id="progressLabel">Aguardando...</span>
+        <span id="progressCounter">0/0</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <section class="panel-box queue-box">
+      <div class="row-between mb-6">
+        <span class="box-title">📋 FILA DE PROMPTS</span>
+        <span id="queueCountBadge" class="muted-text">0 ativo(s)</span>
+      </div>
+      <div id="queueList" class="queue-list">
+        <div class="empty-queue">Nenhum prompt na fila. Cole seu roteiro e clique em "+ Adicionar à Fila".</div>
+      </div>
+    </section>
+
+    <footer class="action-bar">
+      <button id="clearQueueBtn" class="btn-ghost">🗑️ Limpar</button>
+      <button id="testOneBtn" class="btn-test" title="Executa apenas a próxima cena pendente para validar tudo">🧪 Testar 1</button>
+      <button id="runQueueBtn" class="btn-primary">▶ Executar</button>
+      <button id="stopQueueBtn" class="btn-danger hidden" style="grid-column: span 2;">⏹ Parar Automação</button>
+    </footer>
+  </main>
+
+  <!-- ==================== ABA 2: CONFIGURAÇÕES ==================== -->
+  <main id="tab-settings" class="tab-content">
+    <section class="panel-box">
+      <span class="box-title mb-6">⚙️ Modelos & Formato</span>
+
+      <div class="form-field">
+        <label for="videoModel">Modelo de Vídeo Alvo</label>
+        <select id="videoModel">
+          <option value="MANUAL" selected>Manter modo Vídeo atual do Flow (Mais seguro)</option>
+          <option value="Omniflash">Omniflash (Troca Nano Banana → Vídeo)</option>
+          <option value="Veo 3.1 - Fast">Veo 3.1 - Fast</option>
+          <option value="Veo 3.1 - Quality">Veo 3.1 - Quality</option>
+          <option value="Veo 2 - Fast">Veo 2 - Fast</option>
+          <option value="Veo 2 - Quality">Veo 2 - Quality</option>
+          
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="imageModel">Modelo de Imagem (Modo Criar Imagem)</label>
+        <select id="imageModel">
+          <option value="Nano Banana Pro" selected>Nano Banana Pro</option>
+          <option value="Nano Banana 2">Nano Banana 2</option>
+          <option value="Nano Banana">Nano Banana</option>
+          <option value="Imagen 4">Imagen 4</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="aspectRatio">Proporção (Aspect Ratio)</label>
+        <select id="aspectRatio">
+          <option value="portrait" selected>Retrato (9:16) — Vertical Novelinha</option>
+          <option value="landscape">Paisagem (16:9) — Horizontal</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="timeoutSec">Tempo limite de espera por vídeo (segundos)</label>
+        <input type="number" id="timeoutSec" min="60" max="900" value="300" />
+      </div>
+    </section>
+
+    <section class="panel-box">
+      <span class="box-title mb-6">🛡️ Segurança & Automação</span>
+
+      <label class="check-row">
+        <input type="checkbox" id="blockNanoBanana" checked />
+        <div>
+          <strong>Trava Anti-Imagem (Recomendado)</strong>
+          <small>Bloqueia o envio se o modo for Vídeo e o botão do Flow ainda estiver em Nano Banana / Imagen.</small>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="imageFallback" checked />
+        <div>
+          <strong>Fallback automático Nano Banana</strong>
+          <small>No modo Imagem, se Nano Banana Pro falhar, tenta Nano Banana 2, Nano Banana e Imagen 4.</small>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="stopOnError" checked />
+        <div>
+          <strong>Parar fila se ocorrer erro na cena</strong>
+          <small>Evita continuar enviando fotos repetidas para o Flow se uma cena falhar.</small>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="backgroundMode" checked />
+        <div>
+          <strong>🌙 Modo em segundo plano (trabalhar em outra janela)</strong>
+          <small>Mantém o Google Flow ativo sem pausar renderização/timers quando você troca de janela e captura o vídeo direto pela rede.</small>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="skipExistingScenes" checked />
+        <div>
+          <strong>Sempre verificar e pular cenas já geradas</strong>
+          <small>Antes de gerar, checa seus Downloads, pasta local lida e progresso salvo para nunca gastar créditos repetidos.</small>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="autoDownload" checked />
+        <div>
+          <strong>Baixar automaticamente cada mídia concluída</strong>
+          <small>Salva sequencialmente na subpasta configurada dentro de Downloads.</small>
+        </div>
+      </label>
+    </section>
+
+    <section class="panel-box">
+      <span class="box-title mb-6">📜 Regras do Roteiro de Novelinha</span>
+
+      <label class="check-row">
+        <input type="checkbox" id="attachRefImages" checked />
+        <div>
+          <strong>Anexar imagens dos personagens automaticamente (máx. 3/cena)</strong>
+          <small>Limpa anexos antigos e sobe apenas os personagens presentes na cena atual.</small>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="includeCharDesc" checked />
+        <div>
+          <strong>Reforçar aparência física no texto do prompt</strong>
+          <small>Injeta a descrição do Character Sheet (incluindo troca para Visual Executivo na cena final).</small>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="includeDialogue" checked />
+        <div>
+          <strong>Incluir falas em Português (PT-BR) para Lip-Sync</strong>
+          <small>Adiciona o diálogo e entonação da cena no prompt enviado ao Flow.</small>
+        </div>
+      </label>
+    </section>
+  </main>
+
+  <!-- ==================== ABA 3: LOGS DE DEPURAÇÃO ==================== -->
+  <main id="tab-logs" class="tab-content">
+    <section class="panel-box">
+      <div class="row-between mb-6">
+        <span class="box-title">🔍 Diagnóstico do Google Flow</span>
+        <div class="inline-actions">
+          <button id="inspectUiBtn" class="btn-outline-xs">Inspecionar UI</button>
+          <button id="copyLogsBtn" class="btn-outline-xs">Copiar</button>
+          <button id="clearLogsBtn" class="btn-outline-xs">Limpar</button>
+        </div>
+      </div>
+      <div id="logsContainer" class="logs-container">
+        <div class="log-entry info">Pronto. Use "Inspecionar UI" para ver a URL e os botões detectados na aba atual do Flow.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="parser.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
